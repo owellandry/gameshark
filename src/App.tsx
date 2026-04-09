@@ -1,6 +1,7 @@
-import { useEffect, useMemo, useRef } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import './App.css'
 import { AudioCuePlayer } from './game/audioCue'
+import { createPackageLabelDataUrl } from './game/models/createPackageLabelTexture'
 import { SceneController } from './game/SceneController'
 import type { Decision, GameState, UpgradeId } from './shared/types'
 import { useGameDirector, useGameState } from './ui/useGameDirector'
@@ -13,16 +14,31 @@ function formatClock(totalSeconds: number) {
     .padStart(2, '0')}`
 }
 
-function Viewport({ state }: { state: GameState }) {
+function Viewport({
+  state,
+  packageFocused,
+  onPackageFocusChange,
+}: {
+  state: GameState
+  packageFocused: boolean
+  onPackageFocusChange: (focused: boolean) => void
+}) {
   const containerRef = useRef<HTMLDivElement | null>(null)
   const controllerRef = useRef<SceneController | null>(null)
+  const onPackageFocusChangeRef = useRef(onPackageFocusChange)
+
+  useEffect(() => {
+    onPackageFocusChangeRef.current = onPackageFocusChange
+  }, [onPackageFocusChange])
 
   useEffect(() => {
     if (!containerRef.current) {
       return
     }
 
-    controllerRef.current = new SceneController(containerRef.current)
+    controllerRef.current = new SceneController(containerRef.current, {
+      onPackageFocusChange: (focused) => onPackageFocusChangeRef.current(focused),
+    })
 
     return () => {
       controllerRef.current?.dispose()
@@ -34,7 +50,63 @@ function Viewport({ state }: { state: GameState }) {
     controllerRef.current?.update(state)
   }, [state])
 
+  useEffect(() => {
+    controllerRef.current?.setPackageFocus(packageFocused)
+  }, [packageFocused])
+
   return <div className="viewport" ref={containerRef} />
+}
+
+function LabelViewerOverlay({
+  state,
+  focused,
+  onClose,
+}: {
+  state: GameState
+  focused: boolean
+  onClose: () => void
+}) {
+  const currentCase = state.currentCase
+  const labelImage = useMemo(() => {
+    if (!currentCase) {
+      return ''
+    }
+
+    return createPackageLabelDataUrl(currentCase, currentCase.visual.accentColor)
+  }, [currentCase])
+
+  if (!currentCase) {
+    return null
+  }
+
+  return (
+    <div
+      aria-hidden={!focused}
+      className={`label-viewer-overlay ${focused ? 'is-active' : ''}`}
+    >
+      <div className="label-viewer-shell">
+        <div className="label-viewer-chrome">
+          <div>
+            <div className="pill">Lectura de Guia</div>
+            <h3>Etiqueta ampliada</h3>
+            <p className="muted">
+              Revisa tracking, sello, bloque de ruta y consistencia visual.
+            </p>
+          </div>
+          <button className="secondary-button label-close-button" onClick={onClose}>
+            CERRAR
+          </button>
+        </div>
+        <div className="label-viewer-stage">
+          <img
+            className="label-viewer-image"
+            src={labelImage}
+            alt={`Etiqueta del paquete ${currentCase.title}`}
+          />
+        </div>
+      </div>
+    </div>
+  )
 }
 
 function OutcomeCard({ state }: { state: GameState }) {
@@ -245,6 +317,7 @@ function App() {
   const director = useGameDirector()
   const state = useGameState(director)
   const audioRef = useRef(new AudioCuePlayer())
+  const [packageFocused, setPackageFocused] = useState(false)
   const lastSignals = useRef({
     metrics: false,
     xray: false,
@@ -331,7 +404,7 @@ function App() {
 
   return (
     <main className="app-shell play-layout">
-      <aside className="panel">
+      <aside className="panel panel-left">
         <div className="panel-header">
           <div>
             <span className="eyebrow">Turno</span>
@@ -431,7 +504,11 @@ function App() {
       </aside>
 
       <section className="stage-panel">
-        <Viewport state={state} />
+        <Viewport
+          state={state}
+          packageFocused={packageFocused}
+          onPackageFocusChange={setPackageFocused}
+        />
         <div className="stage-overlay">
           <div className="overlay-top">
             <div className="mini-card">
@@ -447,11 +524,18 @@ function App() {
               <strong>{state.hint}</strong>
             </div>
           </div>
+          {state.currentCase ? (
+            <LabelViewerOverlay
+              state={state}
+              focused={packageFocused}
+              onClose={() => setPackageFocused(false)}
+            />
+          ) : null}
           <OutcomeCard state={state} />
         </div>
       </section>
 
-      <aside className="panel">
+      <aside className="panel panel-right">
         <article className="card">
           <div className="card-header">
             <span className="eyebrow">Operación</span>
@@ -474,8 +558,8 @@ function App() {
             </button>
           </div>
           <p className="muted">
-            Arrastra el paquete con el mouse para rotarlo. El modo manual se activa
-            cuando escalas una apertura.
+            Haz click en la caja para acercarla y revisar la guia. Arrastra para
+            rotarla. El modo manual se activa cuando escalas una apertura.
           </p>
         </article>
 

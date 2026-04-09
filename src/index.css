@@ -1,31 +1,41 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&family=JetBrains+Mono:wght@400;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=IBM+Plex+Mono:wght@400;600&display=swap');
 
 :root {
-  /* Stark, authority-style palette */
-  --bg-base: #09090b;
-  --bg-surface: #121214;
-  --bg-surface-hover: #18181b;
-  
-  --text-primary: #fafafa;
-  --text-secondary: #a1a1aa;
-  --text-tertiary: #71717a;
-  
-  --border-subtle: rgba(255, 255, 255, 0.1);
-  --border-strong: rgba(255, 255, 255, 0.2);
-  
-  --accent-blue: #0ea5e9;
-  --accent-red: #ef4444;
-  --accent-green: #22c55e;
-  --accent-amber: #f59e0b;
+  --bg-base: #0b1220;
+  --bg-surface: rgba(16, 28, 42, 0.88);
+  --bg-surface-hover: rgba(28, 44, 62, 0.94);
+  --bg-panel-soft: rgba(18, 32, 49, 0.72);
+  --bg-glow: rgba(61, 201, 255, 0.16);
+  --bg-warm: rgba(255, 163, 87, 0.14);
 
-  --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  --text-primary: #f5efe2;
+  --text-secondary: #d7c7ab;
+  --text-tertiary: #88a3b7;
+
+  --border-subtle: rgba(140, 184, 209, 0.16);
+  --border-strong: rgba(143, 214, 255, 0.32);
+
+  --accent-blue: #53d8ff;
+  --accent-red: #ff6f61;
+  --accent-green: #77e79e;
+  --accent-amber: #ffb257;
+  --accent-copper: #cf7b45;
+  --accent-ink: #081019;
+
+  --shadow-panel: 0 24px 60px rgba(4, 10, 18, 0.45);
+  --shadow-stage: 0 34px 80px rgba(1, 8, 18, 0.55);
+
+  --font-sans: 'Space Grotesk', 'Segoe UI', sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 
   font-family: var(--font-sans);
   line-height: 1.5;
   font-weight: 400;
   color: var(--text-primary);
-  background-color: var(--bg-base);
+  background:
+    radial-gradient(circle at top left, rgba(83, 216, 255, 0.12), transparent 28%),
+    radial-gradient(circle at top right, rgba(255, 178, 87, 0.16), transparent 24%),
+    linear-gradient(180deg, #08111d 0%, #0b1220 40%, #0a1624 100%);
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
@@ -43,7 +53,7 @@ body,
 #root {
   min-width: 320px;
   min-height: 100vh;
-  background-color: var(--bg-base);
+  background: transparent;
 }
 
 button,

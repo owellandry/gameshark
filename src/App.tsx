@@ -55,11 +55,11 @@ function OutcomeCard({ state }: { state: GameState }) {
       <div className="outcome-stats">
         <span>
           {state.latestOutcome.moneyDelta >= 0 ? '+' : ''}
-          {state.latestOutcome.moneyDelta} créditos
+          {state.latestOutcome.moneyDelta} CR
         </span>
         <span>
           {state.latestOutcome.reputationDelta >= 0 ? '+' : ''}
-          {state.latestOutcome.reputationDelta} reputación
+          {state.latestOutcome.reputationDelta} REP
         </span>
       </div>
     </div>
@@ -77,30 +77,30 @@ function MenuScreen({
 }) {
   return (
     <section className="menu-screen">
-      <div className="menu-card hero-card">
-        <div className="pill">Three.js + Electron + React</div>
-        <h1>Imspector Game</h1>
+      <div className="hero-section">
+        <div className="pill">SISTEMA OPERATIVO MEGAENVÍOS v{state.appVersion}</div>
+        <h1>IMSPECTOR</h1>
         <p>
-          Inspecciona encomiendas en una bodega de MegaEnvíos, detecta contrabando y
-          sobrevive tres turnos cada vez más tensos.
+          Inspecciona encomiendas en una bodega de alta seguridad, detecta contrabando y
+          sobrevive turnos cada vez más tensos.
         </p>
         <div className="menu-actions">
           <button className="primary-button" onClick={onContinue}>
-            Continuar día {state.saveProfile.currentDay}
+            CONTINUAR DÍA {state.saveProfile.currentDay}
           </button>
           <button className="secondary-button" onClick={onNewGame}>
-            Reiniciar operación
+            REINICIAR OPERACIÓN
           </button>
         </div>
       </div>
 
       <div className="menu-grid">
-        <article className="menu-card">
+        <article>
           <h2>Estado de inspector</h2>
           <dl className="stat-grid">
             <div>
               <dt>Créditos</dt>
-              <dd>{state.saveProfile.money}</dd>
+              <dd>{state.saveProfile.money} CR</dd>
             </div>
             <div>
               <dt>Reputación</dt>
@@ -111,27 +111,24 @@ function MenuScreen({
               <dd>{state.saveProfile.stats.packagesResolved}</dd>
             </div>
             <div>
-              <dt>Versión</dt>
-              <dd>{state.appVersion}</dd>
+              <dt>Nivel de acceso</dt>
+              <dd>Estación Fija</dd>
             </div>
           </dl>
         </article>
 
-        <article className="menu-card">
-          <h2>Upgrades instalados</h2>
+        <article>
+          <h2>Hardware instalado</h2>
           <ul className="plain-list">
             <li>
-              Rayos X HD:{' '}
+              <span className="muted">Rayos X HD:</span>{' '}
               {state.saveProfile.upgrades.xrayResolution ? 'Activo' : 'Pendiente'}
             </li>
             <li>
-              Escáner Turbo: {state.saveProfile.upgrades.scanSpeed ? 'Activo' : 'Pendiente'}
+              <span className="muted">Escáner Turbo:</span>{' '}
+              {state.saveProfile.upgrades.scanSpeed ? 'Activo' : 'Pendiente'}
             </li>
           </ul>
-          <p className="muted">
-            Slice inicial: estación fija, 3 días, inspección visual, peso, rayos X y
-            apertura manual controlada.
-          </p>
         </article>
       </div>
     </section>
@@ -157,83 +154,89 @@ function DaySummaryScreen({
 
   return (
     <section className="summary-screen">
-      <div className="summary-card">
+      <div className="hero-section">
         <div className="pill">{state.summary.label}</div>
-        <h1>{isCampaignComplete ? 'Campaña completada' : 'Resumen del turno'}</h1>
+        <h1>{isCampaignComplete ? 'OPERACIÓN COMPLETADA' : 'REPORTE DEL TURNO'}</h1>
         <p>
-          Precisión {(state.summary.accuracy * 100).toFixed(0)}% · saldo{' '}
-          {state.summary.moneyAfterDay} créditos · reputación{' '}
+          Precisión {(state.summary.accuracy * 100).toFixed(0)}% · Saldo{' '}
+          {state.summary.moneyAfterDay} CR · Reputación{' '}
           {state.summary.reputationAfterDay}
         </p>
-        <div className="summary-metrics">
-          <div>
-            <span>Casos correctos o escalados</span>
-            <strong>
-              {
-                state.summary.outcomes.filter(
-                  (entry) => entry.kind === 'correct' || entry.kind === 'escalated',
-                ).length
-              }
-            </strong>
-          </div>
-          <div>
-            <span>Errores</span>
-            <strong>
-              {
-                state.summary.outcomes.filter(
-                  (entry) =>
-                    entry.kind === 'false_positive' || entry.kind === 'false_negative',
-                ).length
-              }
-            </strong>
-          </div>
-          <div>
-            <span>Paquetes sin revisar</span>
-            <strong>{state.summary.penalty.unresolvedPackages}</strong>
+        
+        <div className="summary-metrics" style={{ marginTop: '24px' }}>
+          <div className="manifest-grid">
+            <div>
+              <span>Resoluciones Correctas</span>
+              <strong>
+                {
+                  state.summary.outcomes.filter(
+                    (entry) => entry.kind === 'correct' || entry.kind === 'escalated',
+                  ).length
+                }
+              </strong>
+            </div>
+            <div>
+              <span>Errores Críticos</span>
+              <strong>
+                {
+                  state.summary.outcomes.filter(
+                    (entry) =>
+                      entry.kind === 'false_positive' || entry.kind === 'false_negative',
+                  ).length
+                }
+              </strong>
+            </div>
+            <div>
+              <span>Omisiones</span>
+              <strong>{state.summary.penalty.unresolvedPackages}</strong>
+            </div>
           </div>
         </div>
-
-        {state.summary.availableUpgrades.length > 0 ? (
-          <div className="upgrade-grid">
-            {state.summary.availableUpgrades.map((upgrade) => {
-              const owned = state.summary?.purchasedUpgradeIds.includes(upgrade.id)
-              const affordable = state.saveProfile.money >= upgrade.cost
-              return (
-                <article className="upgrade-card" key={upgrade.id}>
-                  <div className="pill">{upgrade.cost} créditos</div>
-                  <h3>{upgrade.name}</h3>
-                  <p>{upgrade.description}</p>
-                  <button
-                    className="secondary-button"
-                    disabled={owned || !affordable}
-                    onClick={() => onPurchase(upgrade.id)}
-                  >
-                    {owned
-                      ? 'Instalado'
-                      : affordable
-                        ? 'Comprar mejora'
-                        : 'Fondos insuficientes'}
-                  </button>
-                </article>
-              )
-            })}
-          </div>
-        ) : (
-          <p className="muted">No hay más mejoras en este vertical slice.</p>
-        )}
 
         <div className="menu-actions">
           {isCampaignComplete ? (
             <button className="primary-button" onClick={onRestart}>
-              Reiniciar operación
+              REINICIAR OPERACIÓN
             </button>
           ) : (
             <button className="primary-button" onClick={onNextDay}>
-              Iniciar día siguiente
+              INICIAR SIGUIENTE TURNO
             </button>
           )}
         </div>
       </div>
+
+      {state.summary.availableUpgrades.length > 0 && (
+        <div className="menu-grid" style={{ borderTop: 'none', paddingTop: '24px' }}>
+          <article>
+            <h2>Mercado de Mejoras</h2>
+            <div className="upgrade-grid">
+              {state.summary.availableUpgrades.map((upgrade) => {
+                const owned = state.summary?.purchasedUpgradeIds.includes(upgrade.id)
+                const affordable = state.saveProfile.money >= upgrade.cost
+                return (
+                  <article className="upgrade-card" key={upgrade.id}>
+                    <div className="pill">{upgrade.cost} CR</div>
+                    <h3>{upgrade.name}</h3>
+                    <p>{upgrade.description}</p>
+                    <button
+                      className="secondary-button"
+                      disabled={owned || !affordable}
+                      onClick={() => onPurchase(upgrade.id)}
+                    >
+                      {owned
+                        ? 'INSTALADO'
+                        : affordable
+                          ? 'COMPRAR MEJORA'
+                          : 'FONDOS INSUFICIENTES'}
+                    </button>
+                  </article>
+                )
+              })}
+            </div>
+          </article>
+        </div>
+      )}
     </section>
   )
 }
@@ -460,14 +463,14 @@ function App() {
               onClick={() => director.scanMetrics()}
               disabled={state.metricsScanned || state.packageResolved}
             >
-              Escanear peso y medidas
+              ESCANEAR PESO Y MEDIDAS
             </button>
             <button
               className="secondary-button"
               onClick={() => director.scanXRay()}
               disabled={state.xrayScanned || state.packageResolved}
             >
-              Activar rayos X
+              ACTIVAR RAYOS X
             </button>
           </div>
           <p className="muted">
@@ -501,15 +504,15 @@ function App() {
             {(['approve', 'reject', 'open'] as Decision[]).map((decision) => (
               <button
                 key={decision}
-                className={decision === 'approve' ? 'primary-button' : 'secondary-button'}
+                className={`secondary-button action-${decision}`}
                 disabled={state.packageResolved}
                 onClick={() => void director.resolveDecision(decision)}
               >
                 {decision === 'approve'
-                  ? 'Aprobar envío'
+                  ? 'APROBAR ENVÍO'
                   : decision === 'reject'
-                    ? 'Rechazar envío'
-                    : 'Abrir e investigar'}
+                    ? 'RECHAZAR ENVÍO'
+                    : 'ABRIR E INVESTIGAR'}
               </button>
             ))}
           </div>
@@ -520,8 +523,8 @@ function App() {
             >
               {state.currentCaseIndex + 1 >= state.queue.length ||
               state.remainingTimeSeconds <= 0
-                ? 'Cerrar turno'
-                : 'Siguiente paquete'}
+                ? 'CERRAR TURNO'
+                : 'SIGUIENTE PAQUETE'}
             </button>
           ) : null}
         </article>

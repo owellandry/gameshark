@@ -1,45 +1,33 @@
 @import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=IBM+Plex+Mono:wght@400;600&display=swap');
 
 :root {
-  --bg-base: #0b1220;
-  --bg-surface: rgba(16, 28, 42, 0.88);
-  --bg-surface-hover: rgba(28, 44, 62, 0.94);
-  --bg-panel-soft: rgba(18, 32, 49, 0.72);
-  --bg-glow: rgba(61, 201, 255, 0.16);
-  --bg-warm: rgba(255, 163, 87, 0.14);
+  /* Sci-Fi Game Palette (Warm Edition) */
+  --bg-base: #0a0501;
+  --bg-surface: rgba(30, 12, 4, 0.85);
+  --bg-surface-hover: rgba(255, 122, 0, 0.15);
+  
+  --text-primary: #fff0e6;
+  --text-secondary: #d69871;
+  --text-tertiary: #8f5835;
+  
+  --border-subtle: rgba(255, 122, 0, 0.2);
+  --border-strong: rgba(255, 122, 0, 0.6);
+  --border-glow: 0 0 10px rgba(255, 122, 0, 0.3);
+  
+  /* Primary Accent: Vibrant Amber/Orange */
+  --accent-cyan: #ff7a00;
+  --accent-cyan-glow: 0 0 15px rgba(255, 122, 0, 0.6);
+  
+  /* Action Accents */
+  --accent-red: #ff3333;
+  --accent-red-glow: 0 0 15px rgba(255, 51, 51, 0.6);
+  --accent-green: #99ff33;
+  --accent-green-glow: 0 0 15px rgba(153, 255, 51, 0.6);
+  --accent-amber: #ffcc00;
+  --accent-amber-glow: 0 0 15px rgba(255, 204, 0, 0.6);
 
-  --text-primary: #f5efe2;
-  --text-secondary: #d7c7ab;
-  --text-tertiary: #88a3b7;
-
-  --border-subtle: rgba(140, 184, 209, 0.16);
-  --border-strong: rgba(143, 214, 255, 0.32);
-
-  --accent-blue: #53d8ff;
-  --accent-red: #ff6f61;
-  --accent-green: #77e79e;
-  --accent-amber: #ffb257;
-  --accent-copper: #cf7b45;
-  --accent-ink: #081019;
-
-  --shadow-panel: 0 24px 60px rgba(4, 10, 18, 0.45);
-  --shadow-stage: 0 34px 80px rgba(1, 8, 18, 0.55);
-
-  --font-sans: 'Space Grotesk', 'Segoe UI', sans-serif;
-  --font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-
-  font-family: var(--font-sans);
-  line-height: 1.5;
-  font-weight: 400;
-  color: var(--text-primary);
-  background:
-    radial-gradient(circle at top left, rgba(83, 216, 255, 0.12), transparent 28%),
-    radial-gradient(circle at top right, rgba(255, 178, 87, 0.16), transparent 24%),
-    linear-gradient(180deg, #08111d 0%, #0b1220 40%, #0a1624 100%);
-  font-synthesis: none;
-  text-rendering: optimizeLegibility;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
+  --font-hud: 'Rajdhani', sans-serif;
+  --font-mono: 'Share Tech Mono', monospace;
 }
 
 * {
@@ -48,25 +36,72 @@
   padding: 0;
 }
 
-html,
-body,
-#root {
+html, body, #root {
   min-width: 320px;
   min-height: 100vh;
-  background: transparent;
 }
 
-button,
-input,
-textarea,
-select {
+body {
+  font-family: var(--font-hud);
+  line-height: 1.4;
+  font-weight: 500;
+  color: var(--text-primary);
+  background-color: var(--bg-base);
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  overflow: hidden;
+  
+  /* Cyber grid background (Warm) */
+  background-image: 
+    linear-gradient(rgba(255, 122, 0, 0.05) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 122, 0, 0.05) 1px, transparent 1px);
+  background-size: 40px 40px;
+  background-position: center center;
+}
+
+/* Global CRT Scanlines */
+body::after {
+  content: "";
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100vw;
+  height: 100vh;
+  background: linear-gradient(
+    to bottom,
+    rgba(255,255,255,0),
+    rgba(255,255,255,0) 50%,
+    rgba(0,0,0,0.15) 50%,
+    rgba(0,0,0,0.15)
+  );
+  background-size: 100% 4px;
+  pointer-events: none;
+  z-index: 9999;
+  opacity: 0.8;
+}
+
+/* Edge Glow Vignette */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  box-shadow: inset 0 0 150px rgba(0, 0, 0, 0.9);
+  pointer-events: none;
+  z-index: 9998;
+}
+
+button, input, textarea, select {
   font: inherit;
 }
 
 h1, h2, h3, h4, h5, h6 {
-  font-weight: 800;
-  letter-spacing: -0.02em;
-  color: var(--text-primary);
+  font-family: var(--font-hud);
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  color: var(--accent-cyan);
+  text-transform: uppercase;
 }
 
 ul, ol {
@@ -74,6 +109,7 @@ ul, ol {
 }
 
 a {
-  color: inherit;
+  color: var(--accent-cyan);
   text-decoration: none;
+  text-shadow: var(--accent-cyan-glow);
 }

@@ -1,0 +1,39 @@
+:root {
+  font-family:
+    'Segoe UI Variable',
+    'Segoe UI',
+    'Avenir Next',
+    sans-serif;
+  line-height: 1.5;
+  font-weight: 400;
+  color: #eff7ff;
+  background:
+    radial-gradient(circle at top, rgb(48 102 140 / 34%), transparent 34%),
+    linear-gradient(180deg, #06111a, #091a28 45%, #071019);
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  min-width: 320px;
+  min-height: 100%;
+}
+
+body {
+  margin: 0;
+}
+
+button,
+input,
+textarea,
+select {
+  font: inherit;
+}

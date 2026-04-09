@@ -1,0 +1,533 @@
+import { useEffect, useMemo, useRef } from 'react'
+import './App.css'
+import { AudioCuePlayer } from './game/audioCue'
+import { SceneController } from './game/SceneController'
+import type { Decision, GameState, UpgradeId } from './shared/types'
+import { useGameDirector, useGameState } from './ui/useGameDirector'
+
+function formatClock(totalSeconds: number) {
+  const minutes = Math.floor(totalSeconds / 60)
+  const seconds = totalSeconds % 60
+  return `${minutes.toString().padStart(2, '0')}:${seconds
+    .toString()
+    .padStart(2, '0')}`
+}
+
+function Viewport({ state }: { state: GameState }) {
+  const containerRef = useRef<HTMLDivElement | null>(null)
+  const controllerRef = useRef<SceneController | null>(null)
+
+  useEffect(() => {
+    if (!containerRef.current) {
+      return
+    }
+
+    controllerRef.current = new SceneController(containerRef.current)
+
+    return () => {
+      controllerRef.current?.dispose()
+      controllerRef.current = null
+    }
+  }, [])
+
+  useEffect(() => {
+    controllerRef.current?.update(state)
+  }, [state])
+
+  return <div className="viewport" ref={containerRef} />
+}
+
+function OutcomeCard({ state }: { state: GameState }) {
+  if (!state.latestOutcome) {
+    return null
+  }
+
+  const tone =
+    state.latestOutcome.kind === 'correct' || state.latestOutcome.kind === 'escalated'
+      ? 'tone-good'
+      : 'tone-bad'
+
+  return (
+    <div className={`outcome-card ${tone}`}>
+      <div className="pill">{state.latestOutcome.event.replaceAll('-', ' ')}</div>
+      <h3>{state.latestOutcome.message}</h3>
+      <p>{state.latestOutcome.recommendedAction}</p>
+      <div className="outcome-stats">
+        <span>
+          {state.latestOutcome.moneyDelta >= 0 ? '+' : ''}
+          {state.latestOutcome.moneyDelta} créditos
+        </span>
+        <span>
+          {state.latestOutcome.reputationDelta >= 0 ? '+' : ''}
+          {state.latestOutcome.reputationDelta} reputación
+        </span>
+      </div>
+    </div>
+  )
+}
+
+function MenuScreen({
+  state,
+  onContinue,
+  onNewGame,
+}: {
+  state: GameState
+  onContinue: () => void
+  onNewGame: () => void
+}) {
+  return (
+    <section className="menu-screen">
+      <div className="menu-card hero-card">
+        <div className="pill">Three.js + Electron + React</div>
+        <h1>Imspector Game</h1>
+        <p>
+          Inspecciona encomiendas en una bodega de MegaEnvíos, detecta contrabando y
+          sobrevive tres turnos cada vez más tensos.
+        </p>
+        <div className="menu-actions">
+          <button className="primary-button" onClick={onContinue}>
+            Continuar día {state.saveProfile.currentDay}
+          </button>
+          <button className="secondary-button" onClick={onNewGame}>
+            Reiniciar operación
+          </button>
+        </div>
+      </div>
+
+      <div className="menu-grid">
+        <article className="menu-card">
+          <h2>Estado de inspector</h2>
+          <dl className="stat-grid">
+            <div>
+              <dt>Créditos</dt>
+              <dd>{state.saveProfile.money}</dd>
+            </div>
+            <div>
+              <dt>Reputación</dt>
+              <dd>{state.saveProfile.reputation}</dd>
+            </div>
+            <div>
+              <dt>Casos resueltos</dt>
+              <dd>{state.saveProfile.stats.packagesResolved}</dd>
+            </div>
+            <div>
+              <dt>Versión</dt>
+              <dd>{state.appVersion}</dd>
+            </div>
+          </dl>
+        </article>
+
+        <article className="menu-card">
+          <h2>Upgrades instalados</h2>
+          <ul className="plain-list">
+            <li>
+              Rayos X HD:{' '}
+              {state.saveProfile.upgrades.xrayResolution ? 'Activo' : 'Pendiente'}
+            </li>
+            <li>
+              Escáner Turbo: {state.saveProfile.upgrades.scanSpeed ? 'Activo' : 'Pendiente'}
+            </li>
+          </ul>
+          <p className="muted">
+            Slice inicial: estación fija, 3 días, inspección visual, peso, rayos X y
+            apertura manual controlada.
+          </p>
+        </article>
+      </div>
+    </section>
+  )
+}
+
+function DaySummaryScreen({
+  state,
+  onPurchase,
+  onNextDay,
+  onRestart,
+}: {
+  state: GameState
+  onPurchase: (upgradeId: UpgradeId) => void
+  onNextDay: () => void
+  onRestart: () => void
+}) {
+  if (!state.summary) {
+    return null
+  }
+
+  const isCampaignComplete = state.phase === 'campaignComplete'
+
+  return (
+    <section className="summary-screen">
+      <div className="summary-card">
+        <div className="pill">{state.summary.label}</div>
+        <h1>{isCampaignComplete ? 'Campaña completada' : 'Resumen del turno'}</h1>
+        <p>
+          Precisión {(state.summary.accuracy * 100).toFixed(0)}% · saldo{' '}
+          {state.summary.moneyAfterDay} créditos · reputación{' '}
+          {state.summary.reputationAfterDay}
+        </p>
+        <div className="summary-metrics">
+          <div>
+            <span>Casos correctos o escalados</span>
+            <strong>
+              {
+                state.summary.outcomes.filter(
+                  (entry) => entry.kind === 'correct' || entry.kind === 'escalated',
+                ).length
+              }
+            </strong>
+          </div>
+          <div>
+            <span>Errores</span>
+            <strong>
+              {
+                state.summary.outcomes.filter(
+                  (entry) =>
+                    entry.kind === 'false_positive' || entry.kind === 'false_negative',
+                ).length
+              }
+            </strong>
+          </div>
+          <div>
+            <span>Paquetes sin revisar</span>
+            <strong>{state.summary.penalty.unresolvedPackages}</strong>
+          </div>
+        </div>
+
+        {state.summary.availableUpgrades.length > 0 ? (
+          <div className="upgrade-grid">
+            {state.summary.availableUpgrades.map((upgrade) => {
+              const owned = state.summary?.purchasedUpgradeIds.includes(upgrade.id)
+              const affordable = state.saveProfile.money >= upgrade.cost
+              return (
+                <article className="upgrade-card" key={upgrade.id}>
+                  <div className="pill">{upgrade.cost} créditos</div>
+                  <h3>{upgrade.name}</h3>
+                  <p>{upgrade.description}</p>
+                  <button
+                    className="secondary-button"
+                    disabled={owned || !affordable}
+                    onClick={() => onPurchase(upgrade.id)}
+                  >
+                    {owned
+                      ? 'Instalado'
+                      : affordable
+                        ? 'Comprar mejora'
+                        : 'Fondos insuficientes'}
+                  </button>
+                </article>
+              )
+            })}
+          </div>
+        ) : (
+          <p className="muted">No hay más mejoras en este vertical slice.</p>
+        )}
+
+        <div className="menu-actions">
+          {isCampaignComplete ? (
+            <button className="primary-button" onClick={onRestart}>
+              Reiniciar operación
+            </button>
+          ) : (
+            <button className="primary-button" onClick={onNextDay}>
+              Iniciar día siguiente
+            </button>
+          )}
+        </div>
+      </div>
+    </section>
+  )
+}
+
+function App() {
+  const director = useGameDirector()
+  const state = useGameState(director)
+  const audioRef = useRef(new AudioCuePlayer())
+  const lastSignals = useRef({
+    metrics: false,
+    xray: false,
+    outcomeId: '',
+  })
+
+  useEffect(() => {
+    if (state.metricsScanned && !lastSignals.current.metrics) {
+      audioRef.current.play('scan')
+    }
+
+    if (state.xrayScanned && !lastSignals.current.xray) {
+      audioRef.current.play('scan')
+    }
+
+    if (state.latestOutcome) {
+      const outcomeId = `${state.latestOutcome.caseId}:${state.latestOutcome.decision}`
+
+      if (outcomeId !== lastSignals.current.outcomeId) {
+        audioRef.current.play(
+          state.latestOutcome.kind === 'correct' || state.latestOutcome.kind === 'escalated'
+            ? state.latestOutcome.decision === 'open'
+              ? 'open'
+              : 'decision-good'
+            : 'decision-bad',
+        )
+      }
+
+      lastSignals.current.outcomeId = outcomeId
+    } else {
+      lastSignals.current.outcomeId = ''
+    }
+
+    lastSignals.current.metrics = state.metricsScanned
+    lastSignals.current.xray = state.xrayScanned
+  }, [state.metricsScanned, state.xrayScanned, state.latestOutcome])
+
+  const visibleContents = useMemo(() => {
+    if (!state.currentCase) {
+      return []
+    }
+
+    if (state.inspectionStep === 'manual') {
+      return state.currentCase.truth.contents.map((item) => item.label)
+    }
+
+    if (!state.xrayScanned || !state.currentReadout) {
+      return []
+    }
+
+    return state.currentReadout.xrayObjects.map((item) => item.label)
+  }, [state.currentCase, state.currentReadout, state.inspectionStep, state.xrayScanned])
+
+  if (state.phase === 'boot') {
+    return <main className="loading-screen">Inicializando bodega...</main>
+  }
+
+  if (state.phase === 'menu') {
+    return (
+      <main className="app-shell">
+        <MenuScreen
+          state={state}
+          onContinue={() => director.continueGame()}
+          onNewGame={() => void director.startNewGame()}
+        />
+      </main>
+    )
+  }
+
+  if (state.phase === 'daySummary' || state.phase === 'campaignComplete') {
+    return (
+      <main className="app-shell">
+        <DaySummaryScreen
+          state={state}
+          onPurchase={(upgradeId) => void director.purchaseUpgrade(upgradeId)}
+          onNextDay={() => director.startNextDay()}
+          onRestart={() => void director.startNewGame()}
+        />
+      </main>
+    )
+  }
+
+  const packageProgress = `${state.currentCaseIndex + 1}/${state.queue.length}`
+
+  return (
+    <main className="app-shell play-layout">
+      <aside className="panel">
+        <div className="panel-header">
+          <div>
+            <span className="eyebrow">Turno</span>
+            <h2>{state.dayConfig?.label}</h2>
+          </div>
+          <div className="clock">{formatClock(state.remainingTimeSeconds)}</div>
+        </div>
+
+        <article className="card">
+          <div className="card-header">
+            <span className="eyebrow">Paquete actual</span>
+            <strong>{packageProgress}</strong>
+          </div>
+          <h3>{state.currentCase?.title}</h3>
+          <p className="muted">{state.currentCase?.flavorText}</p>
+          <div className="manifest-grid">
+            <div>
+              <span>Remitente</span>
+              <strong>{state.currentCase?.manifest.sender}</strong>
+            </div>
+            <div>
+              <span>Destino</span>
+              <strong>{state.currentCase?.manifest.recipient}</strong>
+            </div>
+            <div>
+              <span>Categoría</span>
+              <strong>{state.currentCase?.manifest.declaredCategory}</strong>
+            </div>
+            <div>
+              <span>Peso declarado</span>
+              <strong>{state.currentCase?.manifest.declaredWeightKg.toFixed(1)} kg</strong>
+            </div>
+          </div>
+          <ul className="tag-row">
+            {state.currentCase?.manifest.labels.map((label) => (
+              <li key={label}>{label}</li>
+            ))}
+          </ul>
+        </article>
+
+        <article className="card">
+          <div className="card-header">
+            <span className="eyebrow">Escáneres</span>
+            <strong>Lecturas</strong>
+          </div>
+          <div className="readout">
+            <div>
+              <span>Peso real</span>
+              <strong>
+                {state.metricsScanned && state.currentReadout
+                  ? `${state.currentReadout.actualWeightKg.toFixed(1)} kg`
+                  : 'Pendiente'}
+              </strong>
+            </div>
+            <div>
+              <span>Dimensiones</span>
+              <strong>
+                {state.metricsScanned && state.currentReadout
+                  ? `${state.currentReadout.dimensionsCm.join(' x ')} cm`
+                  : 'Pendiente'}
+              </strong>
+            </div>
+            <div>
+              <span>Densidad</span>
+              <strong>
+                {state.xrayScanned && state.currentReadout
+                  ? state.currentReadout.density
+                  : 'Pendiente'}
+              </strong>
+            </div>
+            <div>
+              <span>Químicos</span>
+              <strong>
+                {state.xrayScanned && state.currentReadout
+                  ? state.currentReadout.chemicalSignatures.join(', ')
+                  : 'Pendiente'}
+              </strong>
+            </div>
+            <div>
+              <span>Sospecha IA</span>
+              <strong>
+                {state.xrayScanned && state.currentReadout
+                  ? `${state.currentReadout.suspicionScore}%`
+                  : 'Pendiente'}
+              </strong>
+            </div>
+            <div>
+              <span>Confianza</span>
+              <strong>
+                {state.xrayScanned && state.currentReadout
+                  ? `${state.currentReadout.confidence}%`
+                  : 'Pendiente'}
+              </strong>
+            </div>
+          </div>
+        </article>
+      </aside>
+
+      <section className="stage-panel">
+        <Viewport state={state} />
+        <div className="stage-overlay">
+          <div className="overlay-top">
+            <div className="mini-card">
+              <span>Fondos</span>
+              <strong>{state.saveProfile.money}</strong>
+            </div>
+            <div className="mini-card">
+              <span>Reputación</span>
+              <strong>{state.saveProfile.reputation}</strong>
+            </div>
+            <div className="mini-card">
+              <span>Pista operativa</span>
+              <strong>{state.hint}</strong>
+            </div>
+          </div>
+          <OutcomeCard state={state} />
+        </div>
+      </section>
+
+      <aside className="panel">
+        <article className="card">
+          <div className="card-header">
+            <span className="eyebrow">Operación</span>
+            <strong>{state.inspectionStep}</strong>
+          </div>
+          <div className="button-stack">
+            <button
+              className="secondary-button"
+              onClick={() => director.scanMetrics()}
+              disabled={state.metricsScanned || state.packageResolved}
+            >
+              Escanear peso y medidas
+            </button>
+            <button
+              className="secondary-button"
+              onClick={() => director.scanXRay()}
+              disabled={state.xrayScanned || state.packageResolved}
+            >
+              Activar rayos X
+            </button>
+          </div>
+          <p className="muted">
+            Arrastra el paquete con el mouse para rotarlo. El modo manual se activa
+            cuando escalas una apertura.
+          </p>
+        </article>
+
+        <article className="card">
+          <div className="card-header">
+            <span className="eyebrow">Contenido visible</span>
+            <strong>{visibleContents.length}</strong>
+          </div>
+          {visibleContents.length > 0 ? (
+            <ul className="plain-list">
+              {visibleContents.map((item) => (
+                <li key={item}>{item}</li>
+              ))}
+            </ul>
+          ) : (
+            <p className="muted">Todavía no hay suficiente información en pantalla.</p>
+          )}
+        </article>
+
+        <article className="card">
+          <div className="card-header">
+            <span className="eyebrow">Resolver caso</span>
+            <strong>Decisión final</strong>
+          </div>
+          <div className="button-stack">
+            {(['approve', 'reject', 'open'] as Decision[]).map((decision) => (
+              <button
+                key={decision}
+                className={decision === 'approve' ? 'primary-button' : 'secondary-button'}
+                disabled={state.packageResolved}
+                onClick={() => void director.resolveDecision(decision)}
+              >
+                {decision === 'approve'
+                  ? 'Aprobar envío'
+                  : decision === 'reject'
+                    ? 'Rechazar envío'
+                    : 'Abrir e investigar'}
+              </button>
+            ))}
+          </div>
+          {state.packageResolved ? (
+            <button
+              className="primary-button full-width"
+              onClick={() => void director.nextPackage()}
+            >
+              {state.currentCaseIndex + 1 >= state.queue.length ||
+              state.remainingTimeSeconds <= 0
+                ? 'Cerrar turno'
+                : 'Siguiente paquete'}
+            </button>
+          ) : null}
+        </article>
+      </aside>
+    </main>
+  )
+}
+
+export default App
